@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<title>7-gangen Snake Regnespill</title>
+<style>
+    body {
+        background: #0e0e0e;
+        color: white;
+        font-family: Arial, sans-serif;
+        text-align: center;
+    }
+    canvas {
+        background: #111;
+        border: 3px solid #3cff00;
+        display: block;
+        margin: 20px auto;
+    }
+    #questionBox {
+        margin-top: 15px;
+        font-size: 22px;
+        font-weight: bold;
+    }
+    #answerInput {
+        font-size: 20px;
+        padding: 5px;
+        width: 100px;
+        text-align: center;
+    }
+</style>
+</head>
+<body>
+
+<h1>🐍 Snake – Regnespill for 7-gangen</h1>
+<p>Svar riktig for at slangen skal spise og vokse!</p>
+
+<canvas id="game" width="400" height="400"></canvas>
+
+<div id="questionBox">Oppgave kommer her...</div>
+<input id="answerInput" type="number" placeholder="Svar" />
+
+<script>
+// ---------------------------
+// Canvas og spillvariabler
+// ---------------------------
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const tileSize = 20;
+let snake = [{x: 200, y: 200}];
+let vx = 0, vy = 0;
+let food = {x: 0, y: 0};
+let currentA = 0, currentB = 7;
+
+// ---------------------------
+// Lage en ny matteoppgave
+// ---------------------------
+function newMathQuestion() {
+    currentA = Math.floor(Math.random() * 12) + 1; // 1–12
+    document.getElementById("questionBox").innerText =
+        `${currentA} × ${currentB} = ?`;
+}
+
+// ---------------------------
+// Plasser mat et tilfeldig sted
+// ---------------------------
+function placeFood() {
+    food.x = Math.floor(Math.random() * 20) * tileSize;
+    food.y = Math.floor(Math.random() * 20) * tileSize;
+}
+placeFood();
+newMathQuestion();
+
+// ---------------------------
+// Tegne spillet
+// ---------------------------
+function drawGame() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Tegn mat
+    ctx.fillStyle = "red";
+    ctx.fillRect(food.x, food.y, tileSize, tileSize);
+
+    // Tegn slange
+    ctx.fillStyle = "#3cff00";
+    snake.forEach(s => ctx.fillRect(s.x, s.y, tileSize, tileSize));
+
+    // Flytt slangen
+    let head = {x: snake[0].x + vx, y: snake[0].y + vy};
+
+    // Kollisjon med vegg -> restart
+    if (head.x < 0 || head.x >= 400 || head.y < 0 || head.y >= 400) {
+        return resetGame();
+    }
+
+    // Kollisjon med egen kropp -> restart
+    for (let s of snake) {
+        if (s.x === head.x && s.y === head.y) return resetGame();
+    }
+
+    snake.unshift(head);
+
+    // Hvis slangen er på mat – vent på riktig svar
+    if (head.x === food.x && head.y === food.y) {
+        awaitingAnswer = true;
+        answerInput.focus();
+    } else {
+        snake.pop();
+    }
+}
+
+// ---------------------------
+// Sjekk svar
+// ---------------------------
+let awaitingAnswer = false;
+const answerInput = document.getElementById("answerInput");
+
+answerInput.addEventListener("keydown", function(e) {
+    if (e.key === "Enter" && awaitingAnswer) {
+        const userAnswer = Number(answerInput.value);
+        if (userAnswer === currentA * currentB) {
+            // riktig svar → slangen får beholde lengden og ny mat
+            placeFood();
+            newMathQuestion();
+        } else {
+            // feil svar → kort slange
+            snake = [snake[0]];
+        }
+        answerInput.value = "";
+        awaitingAnswer = false;
+    }
+});
+
+// ---------------------------
+// Reset spill
+// ---------------------------
+function resetGame() {
+    snake = [{x: 200, y: 200}];
+    vx = vy = 0;
+    placeFood();
+    newMathQuestion();
+}
+
+// ---------------------------
+// Tastaturkontroller
+// ---------------------------
+document.addEventListener("keydown", function(e) {
+    if (e.key === "ArrowUp" && vy === 0) {vx = 0; vy = -20;}
+    if (e.key === "ArrowDown" && vy === 0) {vx = 0; vy = 20;}
+    if (e.key === "ArrowLeft" && vx === 0) {vx = -20; vy = 0;}
+    if (e.key === "ArrowRight" && vx === 0) {vx = 20; vy = 0;}
+});
+
+// ---------------------------
+// Spill-loop
+// ---------------------------
+setInterval(drawGame, 120);
+</script>
+
+</body>
+</html>
